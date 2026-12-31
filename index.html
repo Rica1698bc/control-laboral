@@ -1,99 +1,36 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10243e">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Control Laboral</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--navy:#10243e;--blue:#2563eb;--sky:#eaf3ff;--bg:#f4f7fb;--ink:#172b45;--muted:#64748b;--line:#e2e8f0}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
-header{background:var(--navy);color:white;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-header h1{font-size:20px;margin:0}header small{color:#cbd5e1}.wrap{max-width:1050px;margin:26px auto;padding:0 16px}
-.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 8px 24px #10243e0a;margin-bottom:18px}
-.login{max-width:430px;margin:8vh auto}.brand{font-weight:800;color:var(--navy);font-size:23px;margin-bottom:8px}
-p.hint{color:var(--muted);font-size:14px;line-height:1.5}
-label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}
-input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:white;color:var(--ink)}
-button{border:0;border-radius:10px;padding:12px 16px;background:var(--blue);color:white;font-weight:700;font:inherit;cursor:pointer}
-button.secondary{background:#eaf0f8;color:var(--navy)}button.danger{background:#fee2e2;color:#991b1b}
-button:disabled{opacity:.5;cursor:not-allowed}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
-.stat{background:var(--sky);border-radius:12px;padding:14px}.stat b{font-size:22px;display:block;color:var(--navy)}
-.muted{color:var(--muted);font-size:13px}.error{color:#b91c1c;background:#fef2f2;padding:10px;border-radius:9px;font-size:14px;margin-top:12px}
-.success{color:#166534;background:#f0fdf4;padding:10px;border-radius:9px;font-size:14px;margin-top:12px}
-table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;text-transform:uppercase}
-.empty{text-align:center;padding:28px;color:var(--muted)}.hidden{display:none!important}
-@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}.panel{padding:17px}header{padding:16px}.wrap{margin:16px auto}table{display:block;overflow-x:auto;white-space:nowrap}}
-</style>
-</head>
-<body>
-<header><div><h1>Control Laboral</h1><small>Gestión privada de planillas</small></div><button id="logout" class="secondary hidden">Cerrar sesión</button></header>
-<main class="wrap">
-<section id="loginPanel" class="panel login">
- <div class="brand">Bienvenido</div><p class="hint">Ingresa con el correo y la contraseña que registraste en Supabase. Esta aplicación está conectada a tu proyecto privado.</p>
- <label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" placeholder="tu correo">
- <label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
- <div style="margin-top:18px"><button id="login" style="width:100%">Ingresar</button></div><div id="loginMsg" aria-live="polite"></div>
-</section>
-<section id="appPanel" class="hidden">
- <div class="row between" style="margin-bottom:16px"><div><h2 style="margin:0 0 4px">Panel principal</h2><div id="userLabel" class="muted"></div></div><span class="muted">Administrador</span></div>
- <div class="stats"><div class="stat"><b id="countWorkers">0</b><span class="muted">Trabajadores activos</span></div><div class="stat"><b>15</b><span class="muted">Corte de quincena</span></div><div class="stat"><b>Fin de mes</b><span class="muted">Segundo corte</span></div></div>
- <section class="panel">
-  <div class="row between"><div><h3 style="margin:0">Trabajadores</h3><p class="hint" style="margin:5px 0 0">Registra y administra tu personal.</p></div><button id="refresh" class="secondary">Actualizar</button></div>
-  <form id="workerForm">
-   <div class="grid">
-    <div><label for="name">Nombres y apellidos *</label><input id="name" required maxlength="150" placeholder="Nombre completo"></div>
-    <div><label for="doc">DNI / documento</label><input id="doc" maxlength="20" placeholder="Número de documento"></div>
-    <div><label for="role">Cargo</label><input id="role" maxlength="100" placeholder="Ej. Auxiliar de despacho"></div>
-    <div><label for="salary">Sueldo básico (S/)</label><input id="salary" type="number" min="0" step=".01" value="0" required></div>
-    <div><label for="family">Asignación familiar (S/)</label><input id="family" type="number" min="0" step=".01" value="0" required></div>
-    <div><label for="start">Fecha de ingreso</label><input id="start" type="date"></div>
-   </div>
-   <div class="row" style="margin-top:16px"><button id="saveWorker" type="submit">Guardar trabajador</button><button id="cancelEdit" type="button" class="secondary hidden">Cancelar edición</button></div>
-  </form><div id="workerMsg" aria-live="polite"></div>
-  <div id="workerList" class="empty">Cargando trabajadores…</div>
- </section>
- <section class="panel"><h3 style="margin-top:0">Siguientes módulos</h3><p class="hint">La conexión y el registro de trabajadores son la primera etapa. Luego añadiremos asistencia diaria, tardanzas y faltas, horas extras al 25% y 35%, movilidad, alimentación, AFP/ONP, boletas y los dos cierres de pago. No uses todavía esta versión para calcular o pagar planillas.</p></section>
-</section>
-</main>
+:root{font-family:Inter,system-ui,-apple-system,sans-serif;color:#172033;background:#f4f6fb}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1050px;margin:auto;padding:20px}.card{background:white;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 5px 22px #1c31500d}h1{margin:0;font-size:25px}h2{font-size:18px;margin:0 0 14px}.muted{color:#667085;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}input,select,button{font:inherit;padding:12px;border:1px solid #d9deea;border-radius:10px;width:100%}button{background:#2459d3;color:white;border:0;font-weight:650;cursor:pointer}.secondary{background:#eaf0ff;color:#214db5}.danger{background:#fff0f0;color:#a52b2b}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tabs button{white-space:nowrap;width:auto}.hidden{display:none}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.row>*{width:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f5} .scroll{overflow:auto}.stat{font-size:26px;font-weight:750}.notice{padding:12px;border-radius:10px;background:#fff8e7;color:#795500;font-size:13px}
+</style></head><body><main class="wrap">
+<header class="row"><div><h1>Control Laboral</h1><div class="muted">Tu panel privado de trabajadores y pagos</div></div><button id="logout" class="secondary hidden">Cerrar sesión</button></header>
+<section id="login" class="card"><h2>Ingresar</h2><p class="muted">Accede con tu cuenta de administrador.</p><div class="grid"><input id="email" type="email" placeholder="Correo electrónico"><input id="password" type="password" placeholder="Contraseña"></div><p><button id="loginBtn">Iniciar sesión</button></p><div id="loginMsg" class="muted"></div></section>
+<section id="app" class="hidden">
+<div class="tabs"><button data-tab="workers">Trabajadores</button><button class="secondary" data-tab="attendance">Asistencia</button><button class="secondary" data-tab="overtime">Horas extras</button><button class="secondary" data-tab="pay">Cuadre de pago</button></div>
+<section id="workers" class="card"><h2>Registrar trabajador</h2><div class="grid"><input id="wname" placeholder="Nombre completo"><input id="wdni" placeholder="DNI"><input id="wrole" placeholder="Cargo"><input id="wsalary" type="number" min="0" step="0.01" placeholder="Sueldo básico (S/)"><input id="waf" type="number" min="0" step="0.01" placeholder="Asignación familiar (S/)"><input id="wdate" type="date" aria-label="Fecha de ingreso"></div><p><button id="saveWorker">Guardar trabajador</button></p><div id="workerMsg" class="muted"></div><div class="scroll"><table><thead><tr><th>Trabajador</th><th>DNI</th><th>Cargo</th><th>Sueldo</th></tr></thead><tbody id="workerRows"></tbody></table></div></section>
+<section id="attendance" class="card hidden"><h2>Asistencia diaria</h2><div class="grid"><select id="aWorker"></select><input id="aDate" type="date"><select id="aStatus"><option value="trabajado">Trabajado</option><option value="falta">Falta</option><option value="descanso">Descanso</option><option value="permiso">Permiso</option><option value="vacaciones">Vacaciones</option><option value="feriado">Feriado</option></select><input id="aLate" type="number" min="0" placeholder="Tardanza (minutos)"></div><p><button id="saveAttendance">Guardar asistencia</button></p><div id="attendanceMsg" class="muted"></div></section>
+<section id="overtime" class="card hidden"><h2>Registrar horas extras</h2><div class="grid"><select id="oWorker"></select><input id="oDate" type="date"><input id="oMinutes" type="number" min="1" placeholder="Minutos extras"></div><p><button id="saveOvertime">Guardar horas extras</button></p><div id="overtimeMsg" class="muted"></div><div class="muted">El cálculo de recargos es preliminar y debe validarse antes de usarlo en planilla real.</div></section>
+<section id="pay" class="card hidden"><h2>Cuadre preliminar</h2><div class="grid"><select id="pWorker"></select><select id="pPeriod"><option value="q">Quincena (1 al 15)</option><option value="m">Fin de mes (16 al último día)</option></select><input id="pDate" type="date"></div><p><button id="calculate">Calcular estimado</button></p><div id="payResult"></div><div class="notice">Estimación referencial: no incluye aún AFP/ONP, beneficios sociales, feriados trabajados ni todas las reglas del régimen laboral. Verifica los importes antes de pagar.</div></section>
+</section></main>
 <script>
-const SUPABASE_URL = "https://ffnwpmdtxzgfmxkhfwou.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM";
-const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const $ = id => document.getElementById(id);
-let editingId = null;
-function message(el, text, kind="error"){ $(el).innerHTML = text ? `<div class="${kind}">${escapeHtml(text)}</div>` : ""; }
-function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function money(n){return "S/ "+Number(n||0).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});}
-function showApp(user){$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("logout").classList.remove("hidden");$("userLabel").textContent=user.email||"Sesión iniciada";loadWorkers();}
-function showLogin(){$("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("logout").classList.add("hidden");}
-async function checkSession(){const {data,error}=await client.auth.getSession();if(error){message("loginMsg",error.message);return;}if(data.session)showApp(data.session.user);else showLogin();}
-$("login").onclick=async()=>{message("loginMsg","");$("login").disabled=true;const {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("login").disabled=false;if(error){message("loginMsg",error.message);return;}showApp(data.user);};
-$("logout").onclick=async()=>{await client.auth.signOut();showLogin();};
-$("workerForm").onsubmit=async e=>{e.preventDefault();message("workerMsg","");$("saveWorker").disabled=true;
- const payload={nombres:$("name").value.trim(),documento:$("doc").value.trim()||null,cargo:$("role").value.trim()||null,sueldo_basico:Number($("salary").value||0),asignacion_familiar:Number($("family").value||0),fecha_ingreso:$("start").value||null};
- let result=editingId?await client.from("trabajadores").update(payload).eq("id",editingId):await client.from("trabajadores").insert(payload);
- $("saveWorker").disabled=false;
- if(result.error){message("workerMsg",result.error.message);return;}
- message("workerMsg",editingId?"Trabajador actualizado.":"Trabajador guardado correctamente.","success");resetForm();loadWorkers();
-};
-function resetForm(){editingId=null;$("workerForm").reset();$("salary").value="0";$("family").value="0";$("saveWorker").textContent="Guardar trabajador";$("cancelEdit").classList.add("hidden");}
-$("cancelEdit").onclick=resetForm;$("refresh").onclick=loadWorkers;
-async function loadWorkers(){const box=$("workerList");box.textContent="Cargando…";const {data,error}=await client.from("trabajadores").select("id,nombres,documento,cargo,sueldo_basico,asignacion_familiar,fecha_ingreso,activo").order("nombres");
- if(error){box.innerHTML="";message("workerMsg",error.message);return;}
- $("countWorkers").textContent=data.filter(w=>w.activo).length;
- if(!data.length){box.innerHTML='<div class="empty">Todavía no has registrado trabajadores.</div>';return;}
- box.innerHTML='<table><thead><tr><th>Trabajador</th><th>Cargo</th><th>Sueldo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+data.map(w=>`<tr><td><strong>${escapeHtml(w.nombres)}</strong><br><span class="muted">${escapeHtml(w.documento||"Sin documento")}</span></td><td>${escapeHtml(w.cargo||"—")}</td><td>${money(Number(w.sueldo_basico)+Number(w.asignacion_familiar))}</td><td>${w.activo?"Activo":"Inactivo"}</td><td><button class="secondary" data-edit="${w.id}">Editar</button> <button class="danger" data-toggle="${w.id}" data-active="${w.activo}">${w.activo?"Desactivar":"Activar"}</button></td></tr>`).join("")+'</tbody></table>';
- box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editWorker(data.find(w=>w.id===b.dataset.edit)));
- box.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>toggleWorker(b.dataset.toggle,b.dataset.active==="true"));
-}
-function editWorker(w){editingId=w.id;$("name").value=w.nombres;$("doc").value=w.documento||"";$("role").value=w.cargo||"";$("salary").value=w.sueldo_basico;$("family").value=w.asignacion_familiar;$("start").value=w.fecha_ingreso||"";$("saveWorker").textContent="Guardar cambios";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}
-async function toggleWorker(id,active){const {error}=await client.from("trabajadores").update({activo:!active}).eq("id",id);if(error){message("workerMsg",error.message);return;}loadWorkers();}
-client.auth.onAuthStateChange((_event,session)=>{if(session)showApp(session.user);else showLogin();});
-checkSession();
-</script>
-</body>
-</html>
+const SUPABASE_URL='https://ffnwpmdtxzgfmxkhfwou.supabase.co';
+const SUPABASE_KEY='sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let workers=[];
+const $=id=>document.getElementById(id);const today=new Date().toISOString().slice(0,10);['aDate','oDate','pDate'].forEach(x=>$(x).value=today);
+function msg(id,s){$(id).textContent=s}function showApp(on){$('login').classList.toggle('hidden',on);$('app').classList.toggle('hidden',!on);$('logout').classList.toggle('hidden',!on)}
+$('loginBtn').onclick=async()=>{msg('loginMsg','Ingresando…');let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});msg('loginMsg',error?error.message:'Sesión iniciada.');if(!error){showApp(true);loadWorkers()}};
+$('logout').onclick=async()=>{await db.auth.signOut();showApp(false)};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('secondary',x!==b));['workers','attendance','overtime','pay'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab))});
+async function loadWorkers(){let {data,error}=await db.from('trabajadores').select('*').order('nombres');if(error){msg('workerMsg','No se pudo leer trabajadores: '+error.message);return}workers=data||[];$('workerRows').innerHTML=workers.map(w=>`<tr><td>${esc(w.nombres||'')}</td><td>${esc(w.documento||'')}</td><td>${esc(w.cargo||'')}</td><td>S/ ${Number(w.sueldo_basico||0).toFixed(2)}</td></tr>`).join('');['aWorker','oWorker','pWorker'].forEach(id=>$(id).innerHTML=workers.map(w=>`<option value="${w.id}">${esc(w.nombres||w.documento||'Trabajador')}</option>`).join(''))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('saveWorker').onclick=async()=>{let row={nombres:$('wname').value.trim(),documento:$('wdni').value.trim(),cargo:$('wrole').value.trim(),sueldo_basico:Number($('wsalary').value||0),asignacion_familiar:Number($('waf').value||0),fecha_ingreso:$('wdate').value||null,activo:true};if(!row.nombres){msg('workerMsg','Escribe el nombre del trabajador.');return}let {error}=await db.from('trabajadores').insert(row);msg('workerMsg',error?'Error: '+error.message:'Trabajador guardado.');if(!error){['wname','wdni','wrole','wsalary','waf','wdate'].forEach(x=>$(x).value='');loadWorkers()}};
+async function saveRecord(modulo,datos,target){let {error}=await db.from('control_registros').insert({modulo,datos});msg(target,error?'Error: '+error.message:'Registro guardado correctamente.')}
+$('saveAttendance').onclick=()=>saveRecord('asistencia',{trabajador_id:$('aWorker').value,fecha:$('aDate').value,estado:$('aStatus').value,tardanza_minutos:Number($('aLate').value||0)},'attendanceMsg');
+$('saveOvertime').onclick=()=>saveRecord('horas_extras',{trabajador_id:$('oWorker').value,fecha:$('oDate').value,minutos:Number($('oMinutes').value||0)},'overtimeMsg');
+$('calculate').onclick=async()=>{let w=workers.find(x=>String(x.id)===$('pWorker').value);if(!w){$('payResult').textContent='Registra o selecciona un trabajador.';return}let date=new Date($('pDate').value+'T12:00:00');let start=$('pPeriod').value==='q'?new Date(date.getFullYear(),date.getMonth(),1):new Date(date.getFullYear(),date.getMonth(),16);let end=$('pPeriod').value==='q'?new Date(date.getFullYear(),date.getMonth(),15):new Date(date.getFullYear(),date.getMonth()+1,0);let {data,error}=await db.from('control_registros').select('modulo,datos').eq('modulo','asistencia').gte('created_at',start.toISOString()).lte('created_at',new Date(end.getFullYear(),end.getMonth(),end.getDate(),23,59,59).toISOString());if(error){$('payResult').textContent='Error consultando asistencia: '+error.message;return}let rows=(data||[]).map(x=>x.datos).filter(x=>String(x.trabajador_id)===String(w.id));let abs=rows.filter(x=>x.estado==='falta').length,late=rows.reduce((n,x)=>n+Number(x.tardanza_minutos||0),0);let base=Number(w.sueldo_basico||0)/2,af=Number(w.asignacion_familiar||0)/2,daily=(Number(w.sueldo_basico||0)+Number(w.asignacion_familiar||0))/30,hourly=daily/8/60;let deduction=abs*daily+late*hourly;let worked=rows.filter(x=>x.estado==='trabajado').length;let mobility=worked*4,food=worked*9;let total=base+af+mobility+food-deduction;$('payResult').innerHTML=`<div class="grid"><div><div class="muted">Básico estimado</div><div class="stat">S/ ${base.toFixed(2)}</div></div><div><div class="muted">Asignación familiar</div><div class="stat">S/ ${af.toFixed(2)}</div></div><div><div class="muted">Movilidad + almuerzo</div><div class="stat">S/ ${(mobility+food).toFixed(2)}</div></div><div><div class="muted">Faltas y tardanzas</div><div class="stat">- S/ ${deduction.toFixed(2)}</div></div><div><div class="muted">Total preliminar</div><div class="stat">S/ ${total.toFixed(2)}</div></div></div>`};
+(async()=>{let {data:{session}}=await db.auth.getSession();if(session){showApp(true);loadWorkers()}})();
+</script></body></html>
