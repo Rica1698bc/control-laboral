@@ -14,8 +14,7 @@
 <script>
 const URL='https://ffnwpmdtxzgfmxkhfwou.supabase.co'; KEY='sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM';const db=window.supabase.createClient(URL,KEY);let workers=[],lastRows=[];
 const $=id=>document.getElementById(id),today=()=>{let d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'S/ '+Number(n||0).toFixed(2);
-['aDate','xDate','mDate'].forEach(id=>$(id).value=today());$('pMonth').value=today().slice(0,7);
-async function signIn(){let {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Ingresando…';if(data.user)await start()}
+const SUPABASE_URL='https://ffnwpmdtxzgfmxkhfwou.supabase.co';const SUPABASE_KEY='sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM';const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);async function signIn(){let {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Ingresando…';if(data.user)await start()}
 async function signOut(){await db.auth.signOut();location.reload()}
 async function start(){let {data}=await db.auth.getUser();if(!data.user)return;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=data.user.email;await loadWorkers()}
 db.auth.getSession().then(({data})=>{if(data.session)start()});
