@@ -1,35 +1,243 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Control Laboral</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Laboral</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1180px;margin:auto;padding:18px}header{background:#172554;color:white;padding:22px;border-radius:16px}h1{margin:0 0 5px}.muted{color:#64748b;font-size:13px}.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 3px 16px #14213d12}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}input,select,button{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:9px;margin:3px}button{background:#1d4ed8;color:white;border:0;cursor:pointer;font-weight:650}.secondary{background:#e2e8f0;color:#172033}.danger{background:#b91c1c}.good{background:#15803d}nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}nav button{background:#dbeafe;color:#1e3a8a}nav button.active{background:#1d4ed8;color:white}section{display:none}section.active{display:block}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}.total{font-size:20px;font-weight:800}.hidden{display:none!important}.notice{background:#eff6ff;padding:10px;border-radius:9px;color:#1e3a8a}.actions{display:flex;gap:6px;flex-wrap:wrap}@media(max-width:600px){.wrap{padding:9px}header{padding:16px}table{font-size:12px}th,td{padding:6px}}
-</style></head><body><div class="wrap"><header><h1>Control Laboral</h1><div>Trabajadores · asistencia · horas extras · planilla quincenal</div></header>
-<div id="login" class="card"><h2>Ingresar</h2><div class="grid"><input id="email" type="email" placeholder="Correo administrador"><input id="password" type="password" placeholder="Contraseña"></div><button onclick="signIn()">Ingresar</button><p id="loginMsg" class="muted">Ingresa con tu cuenta de Supabase.</p></div>
-<div id="app" class="hidden"><div class="card actions"><b id="who"></b><button class="secondary" onclick="signOut()">Cerrar sesión</button><span class="muted">Los datos se guardan en tu proyecto Supabase.</span></div>
-<nav><button data-tab="workers" class="active" onclick="showTab('workers')">Trabajadores</button><button data-tab="attendance" onclick="showTab('attendance')">Asistencia diaria</button><button data-tab="overtime" onclick="showTab('overtime')">Horas extras</button><button data-tab="moves" onclick="showTab('moves')">Adelantos / bonos</button><button data-tab="payroll" onclick="showTab('payroll')">Planilla 15 / fin de mes</button></nav>
-<section id="workers" class="active"><div class="card"><h2>Registrar trabajador</h2><div class="grid"><input id="wName" placeholder="Nombres y apellidos"><input id="wDoc" placeholder="DNI / documento"><input id="wRole" placeholder="Cargo"><input id="wSalary" type="number" min="0" step=".01" placeholder="Sueldo básico S/"><input id="wFamily" type="number" min="0" step=".01" placeholder="Asignación familiar S/"><input id="wStart" type="date" aria-label="Fecha de ingreso"></div><button onclick="addWorker()">Guardar trabajador</button><div id="workerList" class="tablewrap"></div></div></section>
-<section id="attendance"><div class="card"><h2>Registrar asistencia</h2><div class="grid"><select id="aWorker"></select><input id="aDate" type="date"><select id="aState"><option value="presente">Presente</option><option value="tardanza">Tardanza</option><option value="falta">Falta</option><option value="descanso">Descanso</option><option value="permiso">Permiso pagado</option></select><input id="aLate" type="number" min="0" value="0" placeholder="Minutos tarde"><input id="aMob" type="number" min="0" step=".01" value="4" placeholder="Movilidad S/"><select id="aMeal"><option value="ninguna">Sin comida</option><option value="almuerzo">Almuerzo S/ 9</option><option value="cena">Cena S/ 7</option><option value="ambas">Almuerzo + cena S/ 16</option></select></div><button onclick="saveAttendance()">Guardar asistencia</button><p class="muted">Una fila por trabajador y fecha. Si vuelves a guardar el mismo día, se actualiza.</p><div id="attendanceList" class="tablewrap"></div></div></section>
-<section id="overtime"><div class="card"><h2>Registrar horas extras</h2><div class="grid"><select id="xWorker"></select><input id="xDate" type="date"><input id="x25" type="number" min="0" step=".25" value="0" placeholder="Horas al 25%"><input id="x35" type="number" min="0" step=".25" value="0" placeholder="Horas al 35%"></div><button onclick="saveExtra()">Guardar horas extras</button><p class="muted">Registra las horas en el corte al que pertenecen. Se liquidan al calcular la quincena correspondiente.</p><div id="extraList" class="tablewrap"></div></div></section>
-<section id="moves"><div class="card"><h2>Adelantos, descuentos y bonos</h2><div class="grid"><select id="mWorker"></select><input id="mDate" type="date"><select id="mType"><option value="adelanto">Adelanto</option><option value="descuento">Descuento</option><option value="bono">Bono</option></select><input id="mConcept" placeholder="Concepto"><input id="mAmount" type="number" min="0" step=".01" placeholder="Monto S/"></div><button onclick="saveMove()">Guardar movimiento</button><div id="moveList" class="tablewrap"></div></div></section>
-<section id="payroll"><div class="card"><h2>Calcular planilla</h2><div class="grid"><input id="pMonth" type="month"><select id="pCut"><option value="1-15">Primera quincena (1 al 15)</option><option value="16-fin">Segunda quincena (16 al último día)</option></select><select id="pPension"><option value="0">Sin descuento pensionario</option><option value="13">ONP 13%</option><option value="10">AFP estimado 10%</option><option value="12">AFP estimado 12%</option><option value="13.5">AFP estimado 13.5%</option></select></div><div class="actions"><button onclick="calculate()">Calcular planilla</button><button class="good" onclick="saveClose()">Guardar cierre</button><button class="secondary" onclick="downloadCSV()">Descargar Excel (CSV)</button></div><div id="payrollOut"></div><p class="muted">Cálculo referencial: el porcentaje AFP es editable/estimado; la AFP real puede incluir aporte, seguro y comisión. Verifica los importes antes de usar como planilla oficial.</p></div></section></div></div>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb;box-sizing:border-box}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:18px}
+header{background:#172554;color:white;padding:20px;border-radius:14px;margin-bottom:16px}
+h1{margin:0 0 5px;font-size:26px}h2{margin:0 0 14px;font-size:19px}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 10px #17203312}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+input,select,button{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px;width:100%}
+button{background:#1d4ed8;color:white;border:0;cursor:pointer;font-weight:600}
+button.secondary{background:#475569}button.danger{background:#b91c1c}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}nav button{width:auto}
+section{display:none}section.active{display:block}.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+th,td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left}th{background:#eff6ff}
+.small{font-size:13px;color:#475569}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{width:auto}.result{font-size:18px;font-weight:700;margin-top:12px}
+@media(max-width:600px){.wrap{padding:10px}header{padding:16px}table{font-size:12px}th,td{padding:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Control Laboral</h1><div>Trabajadores · asistencia · horas extras · planilla quincenal</div></header>
+
+<div id="login" class="card">
+<h2>Ingresar</h2>
+<div class="grid">
+<input id="email" type="email" placeholder="Correo de administrador">
+<input id="password" type="password" placeholder="Contraseña">
+</div>
+<div class="actions" style="margin-top:10px"><button onclick="signIn()">Ingresar</button></div>
+<p class="small">Ingresa con el correo y contraseña de tu usuario de Supabase.</p>
+<div id="loginError" class="small"></div>
+</div>
+
+<div id="app" class="hidden">
+<div class="card actions"><b id="who"></b><button class="secondary" onclick="signOut()">Cerrar sesión</button></div>
+<nav>
+<button onclick="showTab('workers')">Trabajadores</button>
+<button onclick="showTab('attendance')">Asistencia</button>
+<button onclick="showTab('overtime')">Horas extras</button>
+<button onclick="showTab('moves')">Adelantos y descuentos</button>
+<button onclick="showTab('payroll')">Planilla</button>
+</nav>
+
+<section id="workers" class="active">
+<div class="card">
+<h2>Registrar trabajador</h2>
+<div class="grid">
+<input id="wName" placeholder="Nombres y apellidos">
+<input id="wDoc" placeholder="DNI">
+<input id="wRole" placeholder="Cargo">
+<input id="wSalary" type="number" min="0" step=".01" placeholder="Sueldo básico S/">
+<input id="wFamily" type="number" min="0" step=".01" placeholder="Asignación familiar S/">
+<input id="wStart" type="date">
+</div>
+<div class="actions" style="margin-top:10px"><button onclick="addWorker()">Guardar trabajador</button></div>
+<div id="workersMsg" class="small"></div>
+</div>
+<div class="card"><h2>Trabajadores registrados</h2><div id="workersTable"></div></div>
+</section>
+
+<section id="attendance">
+<div class="card">
+<h2>Registrar asistencia</h2>
+<div class="grid">
+<select id="aWorker"></select><input id="aDate" type="date">
+<select id="aState"><option value="presente">Presente</option><option value="tardanza">Tardanza</option><option value="falta">Falta</option><option value="descanso">Descanso</option><option value="permiso_pagado">Permiso pagado</option></select>
+<input id="aLate" type="number" min="0" placeholder="Minutos de tardanza">
+<select id="aMeals"><option value="0">Sin alimentos</option><option value="9">Almuerzo S/9</option><option value="7">Cena S/7</option><option value="16">Almuerzo y cena S/16</option></select>
+</div>
+<p class="small">Movilidad diaria: S/4 cuando corresponde. En falta o descanso no se calcula movilidad ni alimentos.</p>
+<button onclick="saveAttendance()">Guardar asistencia</button><div id="attendanceMsg" class="small"></div>
+</div>
+<div class="card"><h2>Asistencias del mes elegido en planilla</h2><div id="attendanceTable"></div></div>
+</section>
+
+<section id="overtime">
+<div class="card">
+<h2>Registrar horas extras</h2>
+<div class="grid">
+<select id="oWorker"></select><input id="oDate" type="date">
+<input id="o25" type="number" min="0" step=".25" placeholder="Horas al 25%">
+<input id="o35" type="number" min="0" step=".25" placeholder="Horas al 35%">
+</div>
+<p class="small">Registra las horas extras al cierre de cada quincena, según corresponda.</p>
+<button onclick="saveOvertime()">Guardar horas extras</button><div id="overtimeMsg" class="small"></div>
+</div><div class="card"><h2>Horas extras registradas</h2><div id="overtimeTable"></div></div>
+</section>
+
+<section id="moves">
+<div class="card">
+<h2>Adelantos, descuentos y bonos</h2>
+<div class="grid">
+<select id="mWorker"></select><input id="mDate" type="date">
+<select id="mType"><option value="adelanto">Adelanto</option><option value="descuento">Descuento</option><option value="bono">Bono</option></select>
+<input id="mAmount" type="number" min="0" step=".01" placeholder="Monto S/"><input id="mNote" placeholder="Concepto">
+</div><button onclick="saveMovement()">Guardar movimiento</button><div id="movesMsg" class="small"></div>
+</div><div class="card"><h2>Movimientos registrados</h2><div id="movesTable"></div></div>
+</section>
+
+<section id="payroll">
+<div class="card">
+<h2>Calcular planilla</h2>
+<div class="grid">
+<input id="pMonth" type="month">
+<select id="pCut"><option value="1">Primera quincena (1 al 15)</option><option value="2">Segunda quincena (16 al fin de mes)</option></select>
+<select id="pension"><option value="0">Sin descuento previsional</option><option value="13">ONP 13%</option><option value="10">AFP estimado 10% (editable según tu tasa)</option></select>
+</div>
+<div class="actions" style="margin-top:10px"><button onclick="calculate()">Calcular planilla</button><button class="secondary" onclick="downloadCSV()">Descargar CSV</button></div>
+<div id="payrollResult"></div>
+</div>
+</section>
+</div>
+</div>
+
 <script>
-const URL='https://ffnwpmdtxzgfmxkhfwou.supabase.co'; KEY='sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM';const db=window.supabase.createClient(URL,KEY);let workers=[],lastRows=[];
-const $=id=>document.getElementById(id),today=()=>{let d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'S/ '+Number(n||0).toFixed(2);
-const SUPABASE_URL='https://ffnwpmdtxzgfmxkhfwou.supabase.co';const SUPABASE_KEY='sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM';const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);async function signIn(){let {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Ingresando…';if(data.user)await start()}
-async function signOut(){await db.auth.signOut();location.reload()}
-async function start(){let {data}=await db.auth.getUser();if(!data.user)return;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=data.user.email;await loadWorkers()}
-db.auth.getSession().then(({data})=>{if(data.session)start()});
-function showTab(id){document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='attendance')loadAttendance();if(id==='overtime')loadExtras();if(id==='moves')loadMoves()}
-function workerOptions(){let opts=workers.filter(w=>w.activo!==false).map(w=>`<option value="${esc(w.id)}">${esc(w.nombres)}</option>`).join('');['aWorker','xWorker','mWorker'].forEach(id=>$(id).innerHTML=opts||'<option value="">Primero registra un trabajador</option>')}
-async function loadWorkers(){let {data,error}=await db.from('trabajadores').select('*').order('nombres');if(error){alert('Error al cargar trabajadores: '+error.message);return}workers=data||[];workerOptions();$('workerList').innerHTML='<table><tr><th>Trabajador</th><th>Documento</th><th>Cargo</th><th>Sueldo</th><th>Estado</th><th></th></tr>'+workers.map(w=>`<tr><td>${esc(w.nombres)}</td><td>${esc(w.documento||'')}</td><td>${esc(w.cargo||'')}</td><td>${money(w.sueldo_basico)}</td><td>${w.activo===false?'Inactivo':'Activo'}</td><td>${w.activo===false?'':`<button class="danger" onclick="disableWorker('${esc(w.id)}')">Desactivar</button>`}</td></tr>`).join('')+'</table>'}
-async function addWorker(){let r={nombres:$('wName').value.trim(),documento:$('wDoc').value.trim(),cargo:$('wRole').value.trim(),sueldo_basico:Number($('wSalary').value||0),asignacion_familiar:Number($('wFamily').value||0),fecha_ingreso:$('wStart').value||null,activo:true};if(!r.nombres||!r.sueldo_basico)return alert('Ingresa nombre y sueldo básico.');let {error}=await db.from('trabajadores').insert(r);if(error)return alert(error.message);['wName','wDoc','wRole','wSalary','wFamily','wStart'].forEach(id=>$(id).value='');await loadWorkers();alert('Trabajador guardado.')}
-async function disableWorker(id){if(!confirm('¿Desactivar este trabajador?'))return;let {error}=await db.from('trabajadores').update({activo:false}).eq('id',id);if(error)alert(error.message);else loadWorkers()}
-async function saveAttendance(){if(!$('aWorker').value)return alert('Registra primero un trabajador.');let r={trabajador_id:String($('aWorker').value),fecha:$('aDate').value,estado:$('aState').value,minutos_tarde:Number($('aLate').value||0),movilidad:Number($('aMob').value||0),comida:$('aMeal').value};let {error}=await db.from('asistencias').upsert(r,{onConflict:'trabajador_id,fecha'});if(error)alert(error.message);else{alert('Asistencia guardada.');loadAttendance()}}
-async function loadAttendance(){let {data,error}=await db.from('asistencias').select('*').order('fecha',{ascending:false}).limit(100);if(error){$('attendanceList').textContent=error.message;return}$('attendanceList').innerHTML='<table><tr><th>Fecha</th><th>Trabajador</th><th>Estado</th><th>Tardanza</th><th>Movilidad</th><th>Comida</th></tr>'+(data||[]).map(r=>`<tr><td>${r.fecha}</td><td>${esc(workers.find(w=>String(w.id)===String(r.trabajador_id))?.nombres||r.trabajador_id)}</td><td>${esc(r.estado)}</td><td>${r.minutos_tarde||0} min</td><td>${money(r.movilidad)}</td><td>${esc(r.comida||'ninguna')}</td></tr>`).join('')+'</table>'}
-async function saveExtra(){if(!$('xWorker').value)return alert('Registra primero un trabajador.');let r={trabajador_id:String($('xWorker').value),fecha:$('xDate').value,horas_25:Number($('x25').value||0),horas_35:Number($('x35').value||0)};if(r.horas_25+r.horas_35<=0)return alert('Ingresa horas extras.');let {error}=await db.from('horas_extras').insert(r);if(error)alert(error.message);else{alert('Horas extras guardadas.');$('x25').value='0';$('x35').value='0';loadExtras()}}
-async function loadExtras(){let {data,error}=await db.from('horas_extras').select('*').order('fecha',{ascending:false}).limit(100);if(error){$('extraList').textContent=error.message;return}$('extraList').innerHTML='<table><tr><th>Fecha</th><th>Trabajador</th><th>Horas 25%</th><th>Horas 35%</th></tr>'+(data||[]).map(r=>`<tr><td>${r.fecha}</td><td>${esc(workers.find(w=>String(w.id)===String(r.trabajador_id))?.nombres||r.trabajador_id)}</td><td>${r.horas_25}</td><td>${r.horas_35}</td></tr>`).join('')+'</table>'}
-async function saveMove(){if(!$('mWorker').value)return alert('Registra primero un trabajador.');let r={trabajador_id:String($('mWorker').value),fecha:$('mDate').value,tipo:$('mType').value,concepto:$('mConcept').value,monto:Number($('mAmount').value||0)};if(r.monto<=0)return alert('Ingresa un monto.');let {error}=await db.from('movimientos_planilla').insert(r);if(error)alert(error.message);else{alert('Movimiento guardado.');$('mConcept').value='';$('mAmount').value='';loadMoves()}}
-async function loadMoves(){let {data,error}=await db.from('movimientos_planilla').select('*').order('fecha',{ascending:false}).limit(100);if(error){$('moveList').textContent=error.message;return}$('moveList').innerHTML='<table><tr><th>Fecha</th><th>Trabajador</th><th>Tipo</th><th>Concepto</th><th>Monto</th></tr>'+(data||[]).map(r=>`<tr><td>${r.fecha}</td><td>${esc(workers.find(w=>String(w.id)===String(r.trabajador_id))?.nombres||r.trabajador_id)}</td><td>${esc(r.tipo)}</td><td>${esc(r.concepto||'')}</td><td>${money(r.monto)}</td></tr>`).join('')+'</table>'}
-async function calculate(){let month=$('pMonth').value;if(!month)return alert('Elige el mes.');let [y,m]=month.split('-').map(Number),first=$('pCut').value==='1-15',start=first?`${month}-01`:`${month}-16`,end=first?`${month}-15`:`${month}-${new Date(y,m,0).getDate()}`,days=first?15:new Date(y,m,0).getDate()-15,pen=Number($('pPension').value);let [ar,xr,mr]=await Promise.all([db.from('asistencias').select('*').gte('fecha',start).lte('fecha',end),db.from('horas_extras').select('*').gte('fecha',start).lte('fecha',end),db.from('movimientos_planilla').select('*').gte('fecha',start).lte('fecha',end)]);let err=ar.error||xr.error||mr.error;if(err)return alert(err.message);lastRows=workers.filter(w=>w.activo!==false).map(w=>{let id=String(w.id),a=(ar.data||[]).filter(r=>String(r.trabajador_id)===id),x=(xr.data||[]).filter(r=>String(r.trabajador_id)===id),mv=(mr.data||[]).filter(r=>String(r.trabajador_id)===id);let salary=Number(w.sueldo_basico||0),family=Number(w.asignacion_familiar||0),basic=salary/30*days,fam=family/30*days,abs=a.filter(r=>r.estado==='falta').length*salary/30,base=(salary+family)/30/8,ot=x.reduce((s,r)=>s+Number(r.horas_25||0)*base*1.25+Number(r.horas_35||0)*base*1.35,0),mob=a.reduce((s,r)=>s+Number(r.movilidad||0),0),meal=a.reduce((s,r)=>s+({almuerzo:9,cena:7,ambas:16}[r.comida]||0),0),bonus=mv.filter(r=>r.tipo==='bono').reduce((s,r)=>s+Number(r.monto||0),0),other=mv.filter(r=>r.tipo==='adelanto'||r.tipo==='descuento').reduce((s,r)=>s+Number(r.monto||0),0),gross=basic+fam-abs+ot+bonus,pension=gross*pen/100,net=gross+mob+meal-pension-other;return {id,nombre:w.nombres,basico:basic,asignacion:fam,faltas:abs,extras:ot,bonos:bonus,movilidad:mob,comida:meal,pension,adelantos_desc:other,neto:net}});let sum=k=>lastRows.reduce((s,r)=>s+r[k],0);$('payrollOut').innerHTML='<div class="tablewrap"><table><tr><th>Trabajador</th><th>Básico</th><th>Asig.</th><th>Faltas</th><th>Extras</th><th>Bonos</th><th>Mov./comida</th><th>Pensión</th><th>Adel./desc.</th><th>Neto</th></tr>'+lastRows.map(r=>`<tr><td>${esc(r.nombre)}</td><td>${r.basico.toFixed(2)}</td><td>${r.asignacion.toFixed(2)}</td><td>${r.faltas.toFixed(2)}</td><td>${r.extras.toFixed(2)}</td><td>${r.bonos.toFixed(2)}</td><td>${(r.movilidad+r.comida).toFixed(2)}</td><td>${r.pension.toFixed(2)}</td><td>${r.adelantos_desc.toFixed(2)}</td><td><b>${r.neto.toFixed(2)}</b></td></tr>`).join('')+'</table></div><p class="total">Total neto: '+money(sum('neto'))+'</p><p class="muted">Corte '+start+' al '+end+'. Se prorratea sueldo y asignación por días calendario del corte.</p>'}
-async function saveClose(){if(!lastRows.length)return alert('Primero calcula la planilla.');let {error}=await db.from('cierres_planilla').insert({mes:$('pMonth').value,corte:$('pCut').value,detalle:lastRows,total_general:lastRows.reduce((s,r)=>s+r.neto,0)});alert(error?error.message:'Cierre guardado.')}
-function downloadCSV(){if(!lastRows.length)return alert('Primero calcula la planilla.');let headers=Object.keys(lastRows[0]),csv=[headers.join(';'),...lastRows.map(r=>headers.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(';'))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='planilla_'+$('pMonth').value+'_'+$('pCut').value+'.csv';a.click();URL.revokeObjectURL(a.href)}
-</script></body></html>
+const SUPABASE_URL = 'https://ffnwpmdtxzgfmxkhfwou.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ZoRKN-5ZW1NolmpN1l-Bkg_LpJ4vRFM';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let workers = [];
+let lastRows = [];
+const $ = id => document.getElementById(id);
+const today = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+['aDate','oDate','mDate','wStart'].forEach(id=>$(id).value=today());
+$('pMonth').value=today().slice(0,7);
+
+function showTab(id){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+ $(id).classList.add('active');
+ if(id==='workers') loadWorkers();
+ if(id==='attendance') loadAttendance();
+ if(id==='overtime') loadOvertime();
+ if(id==='moves') loadMoves();
+}
+async function signIn(){
+ $('loginError').textContent='';
+ const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){$('loginError').textContent=error.message;return;}
+ await start();
+}
+async function signOut(){await db.auth.signOut();location.reload();}
+async function start(){
+ const {data,error}=await db.auth.getUser();
+ if(error||!data.user)return;
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=data.user.email||'Administrador';
+ await loadWorkers();
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadWorkers(){
+ const {data,error}=await db.from('trabajadores').select('*').order('nombres');
+ if(error){$('workersMsg').textContent=error.message;return;}
+ workers=data||[];
+ const options=workers.filter(w=>w.activo!==false).map(w=>`<option value="${esc(w.id)}">${esc(w.nombres)}</option>`).join('');
+ ['aWorker','oWorker','mWorker'].forEach(id=>$(id).innerHTML=options||'<option value="">Registra primero un trabajador</option>');
+ $('workersTable').innerHTML=workers.length?`<table><thead><tr><th>Nombre</th><th>DNI</th><th>Cargo</th><th>Sueldo</th><th>Estado</th></tr></thead><tbody>${workers.map(w=>`<tr><td>${esc(w.nombres)}</td><td>${esc(w.documento)}</td><td>${esc(w.cargo)}</td><td>S/ ${Number(w.sueldo_basico||0).toFixed(2)}</td><td>${w.activo===false?'Inactivo':'Activo'}</td></tr>`).join('')}</tbody></table>`:'Aún no hay trabajadores.';
+}
+async function addWorker(){
+ const row={nombres:$('wName').value.trim(),documento:$('wDoc').value.trim(),cargo:$('wRole').value.trim(),sueldo_basico:Number($('wSalary').value||0),asignacion_familiar:Number($('wFamily').value||0),fecha_ingreso:$('wStart').value||today(),activo:true};
+ if(!row.nombres)return alert('Escribe el nombre del trabajador.');
+ const {error}=await db.from('trabajadores').insert(row);
+ $('workersMsg').textContent=error?error.message:'Trabajador guardado correctamente.';
+ if(!error){['wName','wDoc','wRole','wSalary','wFamily'].forEach(id=>$(id).value='');await loadWorkers();}
+}
+async function saveAttendance(){
+ if(!$('aWorker').value)return alert('Registra primero un trabajador.');
+ const state=$('aState').value;
+ const row={trabajador_id:String($('aWorker').value),fecha:$('aDate').value,estado:state,minutos_tarde:Number($('aLate').value||0),movilidad:state==='falta'||state==='descanso'?0:4,alimentos:state==='falta'||state==='descanso'?0:Number($('aMeals').value||0)};
+ const {error}=await db.from('asistencias').upsert(row,{onConflict:'trabajador_id,fecha'});
+ $('attendanceMsg').textContent=error?error.message:'Asistencia guardada.';
+ if(!error)loadAttendance();
+}
+async function loadAttendance(){
+ const {data,error}=await db.from('asistencias').select('*').order('fecha',{ascending:false}).limit(100);
+ $('attendanceTable').innerHTML=error?esc(error.message):(data||[]).map(r=>`${esc(r.fecha)} · ${esc(r.estado)} · Movilidad S/${Number(r.movilidad||0).toFixed(2)} · Alimentos S/${Number(r.alimentos||0).toFixed(2)}`).join('<br>')||'Sin registros.';
+}
+async function saveOvertime(){
+ if(!$('oWorker').value)return alert('Registra primero un trabajador.');
+ const row={trabajador_id:String($('oWorker').value),fecha:$('oDate').value,horas_25:Number($('o25').value||0),horas_35:Number($('o35').value||0)};
+ const {error}=await db.from('horas_extras').insert(row);
+ $('overtimeMsg').textContent=error?error.message:'Horas extras guardadas.';
+ if(!error)loadOvertime();
+}
+async function loadOvertime(){
+ const {data,error}=await db.from('horas_extras').select('*').order('fecha',{ascending:false}).limit(100);
+ $('overtimeTable').innerHTML=error?esc(error.message):(data||[]).map(r=>`${esc(r.fecha)} · 25%: ${Number(r.horas_25||0)} h · 35%: ${Number(r.horas_35||0)} h`).join('<br>')||'Sin registros.';
+}
+async function saveMovement(){
+ if(!$('mWorker').value)return alert('Registra primero un trabajador.');
+ const row={trabajador_id:String($('mWorker').value),fecha:$('mDate').value,tipo:$('mType').value,monto:Number($('mAmount').value||0),concepto:$('mNote').value.trim()};
+ const {error}=await db.from('movimientos_planilla').insert(row);
+ $('movesMsg').textContent=error?error.message:'Movimiento guardado.';
+ if(!error)loadMoves();
+}
+async function loadMoves(){
+ const {data,error}=await db.from('movimientos_planilla').select('*').order('fecha',{ascending:false}).limit(100);
+ $('movesTable').innerHTML=error?esc(error.message):(data||[]).map(r=>`${esc(r.fecha)} · ${esc(r.tipo)} · S/${Number(r.monto||0).toFixed(2)} · ${esc(r.concepto)}`).join('<br>')||'Sin registros.';
+}
+async function calculate(){
+ const month=$('pMonth').value;if(!month)return alert('Elige el mes.');
+ const [y,m]=month.split('-').map(Number),start=$('pCut').value==='1'?1:16,end=$('pCut').value==='1'?15:new Date(y,m,0).getDate();
+ const from=`${month}-${String(start).padStart(2,'0')}`,to=`${month}-${String(end).padStart(2,'0')}`;
+ const [aRes,oRes,mRes]=await Promise.all([
+  db.from('asistencias').select('*').gte('fecha',from).lte('fecha',to),
+  db.from('horas_extras').select('*').gte('fecha',from).lte('fecha',to),
+  db.from('movimientos_planilla').select('*').gte('fecha',from).lte('fecha',to)
+ ]);
+ const error=aRes.error||oRes.error||mRes.error;if(error){$('payrollResult').textContent=error.message;return;}
+ const days=end-start+1,rows=[];
+ for(const w of workers.filter(x=>x.activo!==false)){
+  const id=String(w.id),basic=Number(w.sueldo_basico||0),family=Number(w.asignacion_familiar||0);
+  const att=(aRes.data||[]).filter(r=>String(r.trabajador_id)===id),ot=(oRes.data||[]).filter(r=>String(r.trabajador_id)===id),mov=(mRes.data||[]).filter(r=>String(r.trabajador_id)===id);
+  const abs=att.filter(r=>r.estado==='falta').length;
+  const base=(basic+family)/30*days-(basic/30*abs);
+  const hourly=(basic+family)/30/8;
+  const extra=ot.reduce((s,r)=>s+Number(r.horas_25||0)*hourly*1.25+Number(r.horas_35||0)*hourly*1.35,0);
+  const mobility=att.reduce((s,r)=>s+Number(r.movilidad||0),0),meals=att.reduce((s,r)=>s+Number(r.alimentos||0),0);
+  const bonus=mov.filter(r=>r.tipo==='bono').reduce((s,r)=>s+Number(r.monto||0),0);
+  const advance=mov.filter(r=>r.tipo==='adelanto').reduce((s,r)=>s+Number(r.monto||0),0);
+  const discount=mov.filter(r=>r.tipo==='descuento').reduce((s,r)=>s+Number(r.monto||0),0);
+  const pension=(base+extra+bonus)*Number($('pension').value)/100;
+  const total=base+extra+mobility+meals+bonus-advance-discount-pension;
+  rows.push({trabajador:w.nombres,sueldo:base,extras:extra,movilidad:mobility,alimentos:meals,bonos:bonus,adelantos:advance,descuentos:discount,pension,total});
+ }
+ lastRows=rows;
+ $('payrollResult').innerHTML=`<table><thead><tr><th>Trabajador</th><th>Base</th><th>Extras</th><th>Mov./alim.</th><th>Bonos</th><th>Adel./desc.</th><th>Pensión</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.trabajador)}</td><td>${r.sueldo.toFixed(2)}</td><td>${r.extras.toFixed(2)}</td><td>${(r.movilidad+r.alimentos).toFixed(2)}</td><td>${r.bonos.toFixed(2)}</td><td>${(r.adelantos+r.descuentos).toFixed(2)}</td><td>${r.pension.toFixed(2)}</td><td><b>S/ ${r.total.toFixed(2)}</b></td></tr>`).join('')}</tbody></table><p class="small">Corte ${from} al ${to}. Revisa los importes antes de pagar; este cálculo es auxiliar y no reemplaza la planilla legal.</p>`;
+}
+function downloadCSV(){
+ if(!lastRows.length)return alert('Primero calcula la planilla.');
+ const cols=Object.keys(lastRows[0]),csv=[cols.join(';'),...lastRows.map(r=>cols.map(k=>String(r[k]).replaceAll(';',',')).join(';'))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='planilla.csv';a.click();URL.revokeObjectURL(a.href);
+}
+db.auth.getSession().then(({data})=>{if(data.session)start();});
+</script>
+</body>
+</html>
+
