@@ -208,7 +208,7 @@ async function calculatePayroll(){
    const sundayDays=aa.filter(r=>r.estado==='presente'&&specialDay(r.fecha).sunday&&!specialDay(r.fecha).holiday&&r.descanso_sustitutorio!==true).length;
    const holidayDays=aa.filter(r=>r.estado==='presente'&&!!specialDay(r.fecha).holiday&&!specialDay(r.fecha).sunday&&r.descanso_sustitutorio!==true).length;
    const bothDays=aa.filter(r=>r.estado==='presente'&&specialDay(r.fecha).sunday&&!!specialDay(r.fecha).holiday&&r.descanso_sustitutorio!==true).length;
-   const remuneracionDiariaComputable=baseDaily+famDaily;const pagoDomingo=sundayDays*remuneracionDiariaComputable*2,pagoFeriado=(holidayDays+bothDays)*remuneracionDiariaComputable*2,restHolidayPay=pagoDomingo+pagoFeriado;
+   const remuneracionDiariaFeriado=baseDaily;const pagoDomingo=sundayDays*remuneracionDiariaFeriado*2,pagoFeriado=(holidayDays+bothDays)*remuneracionDiariaFeriado*2,restHolidayPay=pagoDomingo+pagoFeriado;
    const mob=aa.reduce((s,r)=>s+Number(r.movilidad||0),0);
    // Alimentación se informa como beneficio no remunerativo pagado por tarjeta; no se suma al efectivo neto.
    const lunch=aa.reduce((s,r)=>s+Number(r.almuerzo||0),0),dinner=aa.reduce((s,r)=>s+Number(r.cena||0),0),foodCard=lunch+dinner;
