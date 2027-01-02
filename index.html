@@ -109,6 +109,22 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th{b
 </div>
 <div class="card"><h2>Cierres guardados</h2><div id="closeList" class="tablewrap"></div></div>
 </section>
+
+<section id="benefits">
+<div class="card">
+<h2>Gratificación y CTS · cálculo automático</h2>
+<p class="muted">Selecciona el beneficio y semestre. Se calcula por trabajador con sueldo, asignación familiar, fecha de ingreso y horas extras registradas.</p>
+<div class="grid">
+<div><label>Beneficio</label><select id="benefitKind" onchange="renderBenefits()"><option value="grat">Gratificación</option><option value="cts">CTS</option></select></div>
+<div><label>Semestre</label><select id="benefitSemester" onchange="renderBenefits()"><option value="1">Enero a junio</option><option value="2">Julio a diciembre</option></select></div>
+<div><label>Año</label><input id="benefitYear" type="number" value="2027" min="2020" max="2100" onchange="renderBenefits()"></div>
+</div>
+<div class="actions"><button onclick="loadBenefitsData()">Actualizar cálculo</button></div>
+<div id="benefitTotals" class="kpis"></div>
+<div id="benefitRows" class="tablewrap">Pulsa «Actualizar cálculo» para cargar los resultados.</div>
+<p class="muted">Importes estimados. Verifica regularidad de horas extras, conceptos computables y pagos efectuados antes de usar como liquidación oficial.</p>
+</div>
+</section>
 </div></div>
 <script>
 'use strict';
